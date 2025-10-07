@@ -1,30 +1,374 @@
 <!DOCTYPE html>
-
 <html lang="es">
-
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuestro Rincón Secreto (¡Final!)</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* Definición de variables de color por tema (Modo Claro/Oscuro/Descanso) */
+        :root {
+            --bg-body: #f0f2f5; --bg-main: #ffffff; --bg-card: #fff0f5; --bg-chat: #e6f7ff;
+            --text-primary: #333; --time-color: #ff69b4; --border-color: #f7a8b8;
+            --canvas-bg: #f8f8f8;
+        }
+        body.dark-mode {
+            --bg-body: #121212; --bg-main: #1e1e1e; --bg-card: #2c2c2c; --bg-chat: #333344;
+            --text-primary: #f0f0f0; --time-color: #ffc0cb; --border-color: #444455;
+            --canvas-bg: #333333;
+        }
+        body.rest-mode {
+            --bg-body: #fbf0d9; --bg-main: #f5e6c7; --bg-card: #f0e0b9; --bg-chat: #e0f0d9;
+            --text-primary: #5c4033; --time-color: #8b4513; --border-color: #d1b88e;
+            --canvas-bg: #eee4c4;
+        }
 
-  <meta charset="UTF-8">
+        /* Aplicación de variables a estilos */
+        body {
+            background-color: var(--bg-body); color: var(--text-primary); transition: background-color 0.5s, color 0.5s;
+            font-family: 'Inter', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh;
+        }
+        .main-card, .login-card { background-color: var(--bg-main); border-color: var(--border-color); }
+        .info-card { background-color: var(--bg-card); border-color: var(--border-color); }
+        .chatbot-container { background-color: var(--bg-chat); }
+        .time-display { color: var(--time-color); background-color: var(--bg-main); }
+        #drawing-canvas { 
+            background-color: var(--canvas-bg); 
+            cursor: crosshair;
+            touch-action: none; 
+        }
 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        /* Estilos específicos del chat y spinner */
+        #chat-log { height: 350px; overflow-y: auto; scroll-behavior: smooth; }
+        .message { border-radius: 15px; }
+        .user-message { background-color: var(--time-color); color: #4a4e69; margin-left: auto; border-top-right-radius: 4px; }
+        .bot-message { background-color: #e0f7fa; color: #4a4e69; margin-right: auto; border-top-left-radius: 4px; }
+        .status-awake { background-color: #d4edda; color: #155724; }
+        .status-asleep { background-color: #f8d7da; color: #721c24; }
+        .spinner { border: 4px solid rgba(0, 0, 0, 0.1); border-left-color: #ff69b4; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="p-4">
 
-  <title>Nuestro Rincón Secreto (Completo)</title>
+    <!-- Pantalla de Inicio de Sesión -->
+    <div id="login-container" class="transition-all duration-500 ease-in-out">
+        <div class="login-card p-8 sm:p-10 rounded-xl shadow-2xl border text-center w-full max-w-sm">
+            <h1 class="text-3xl font-extrabold mb-2 text-pink-500">💕 Mi Mundo 💕</h1>
+            <p class="text-gray-500 mb-6">Inicia sesión con tu clave secreta</p>
+            <form id="login-form">
+                <input type="text" id="username" placeholder="Tu Inicial (LFR o SAM)" required
+                    class="w-full px-4 py-3 mb-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-300 transition duration-150 text-center uppercase">
+                <input type="password" id="secret-key" placeholder="Tu Clave Secreta" required
+                    class="w-full px-4 py-3 mb-6 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-300 transition duration-150 text-center">
+                <button type="submit"
+                    class="w-full bg-pink-500 text-white font-bold py-3 rounded-xl hover:bg-pink-600 transition duration-300 shadow-md hover:shadow-lg">
+                    Entrar
+                </button>
+                <p id="login-message" class="text-red-500 font-medium mt-4"></p>
+            </form>
+        </div>
+    </div>
 
-  <!-- Carga de Tailwind CSS -->
+    <!-- Interfaz Principal (Oculta) -->
+    <div id="main-interface" class="hidden main-card rounded-2xl shadow-2xl p-6 sm:p-10 transition-all duration-500 ease-in-out border">
+        <header class="flex flex-col sm:flex-row justify-between items-center pb-4 mb-6 border-b">
+            <h2 id="welcome-title" class="text-2xl sm:text-3xl font-semibold text-pink-500 mb-4 sm:mb-0"></h2>
+            
+            <div class="flex items-center space-x-3">
+                <!-- Botones de Modo Visual -->
+                <button id="theme-light-btn" title="Modo Claro" class="text-xl p-2 rounded-full bg-yellow-300 hover:bg-yellow-400">☀️</button>
+                <button id="theme-dark-btn" title="Modo Oscuro" class="text-xl p-2 rounded-full bg-gray-700 text-white hover:bg-gray-600">🌙</button>
+                <button id="theme-rest-btn" title="Descanso Visual" class="text-xl p-2 rounded-full bg-green-500 text-white hover:bg-green-600">👓</button>
 
-  <script src="https://cdn.tailwindcss.com"></script>
+                <button id="logout-button"
+                    class="bg-gray-200 text-gray-700 px-4 py-2 rounded-full hover:bg-gray-300 transition duration-300 text-sm font-medium">
+                    Cerrar Sesión
+                </button>
+            </div>
+        </header>
+        
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Columna Izquierda: Hora y Estados -->
+            <div class="lg:col-span-1 space-y-6">
+                
+                <!-- Tarjeta de la Hora del Otro -->
+                <section class="info-card p-6 rounded-xl shadow-lg border">
+                    <h3 class="text-xl font-bold mb-3 text-pink-600">⏰ Hora de <span id="partner-name-time"></span></h3>
+                    <p id="partner-location" class="text-sm mb-4"></p>
+                    <div id="partner-time" class="time-display text-5xl font-extrabold p-3 rounded-lg text-center shadow-inner">
+                        --:--:--
+                    </div>
+                </section>
 
-   
+                <!-- Tarjeta de Estado (Dormido/Despierto) -->
+                <section class="info-card p-6 rounded-xl shadow-lg border">
+                    <h3 class="text-xl font-bold mb-4">🌙 Estado de Sueño</h3>
+                    <div class="flex flex-col space-y-3">
+                        <label class="block text-sm font-medium">Mi Estado:</label>
+                        <select id="status-select" class="w-full px-4 py-3 border rounded-lg bg-white appearance-none focus:ring-pink-500 focus:border-pink-500 transition">
+                            <option value="Despierto">☀️ Despierto/a</option>
+                            <option value="Dormido">🌙 Dormido/a</option>
+                        </select>
+                        <div class="pt-4 border-t mt-4">
+                            <p class="text-sm">Estado de <span id="partner-name-status" class="font-semibold"></span>:</p>
+                            <span id="partner-status" class="status-indicator mt-1 inline-block px-3 py-1 rounded-full font-bold text-sm" data-status="">
+                                --
+                            </span>
+                        </div>
+                    </div>
+                </section>
 
-  <!-- NOTA: Las librerías de Firebase se han movido al final del <body> para asegurar que se carguen antes del script principal. -->
+                <!-- Tarjeta de Estado de Ánimo -->
+                <section class="info-card p-6 rounded-xl shadow-lg border">
+                    <h3 class="text-xl font-bold mb-4">😄 Estado de Ánimo</h3>
+                    <div class="flex flex-col space-y-3">
+                        <label class="block text-sm font-medium">Mi Ánimo:</label>
+                        <select id="mood-select" class="w-full px-4 py-3 border rounded-lg bg-white appearance-none focus:ring-pink-500 focus:border-pink-500 transition">
+                            <option value="Feliz">Feliz 😊</option>
+                            <option value="Enamorado">Enamorado/a 😍</option>
+                            <option value="Tranquilo">Tranquilo/a 😌</option>
+                            <option value="Cansado">Cansado/a 😴</option>
+                            <option value="Triste">Triste 😥</option>
+                            <option value="Emocionado">Emocionado/a 🎉</option>
+                        </select>
+                        <div class="pt-4 border-t mt-4">
+                            <p class="text-sm">Ánimo de <span id="partner-name-mood" class="font-semibold"></span>:</p>
+                            <span id="partner-mood" class="mt-1 inline-block font-bold text-lg text-pink-500">
+                                --
+                            </span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Columna Derecha: Chatbot y Dibujo -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Chatbot -->
+                <section class="chatbot-container p-6 rounded-xl shadow-xl border">
+                    <h3 class="text-xl font-bold mb-4 text-blue-600">🤖 Conversa con nuestro Asistente (Gemini)</h3>
+                    <div id="chat-log" class="bg-white p-4 rounded-lg shadow-inner mb-4 border">
+                        <div class="bot-message message w-fit">¡Hola! Soy tu asistente personal, impulsado por Gemini. Pregúntame sobre el mundo, sobre ideas para citas, o cualquier cosa que te haga feliz hoy.</div>
+                    </div>
+                    <div class="flex space-x-3">
+                        <input type="text" id="chat-input" placeholder="Escribe tu mensaje aquí..."
+                            class="flex-grow px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300">
+                        <button id="send-chat-btn"
+                            class="bg-blue-500 text-white font-bold px-6 py-3 rounded-xl hover:bg-blue-600 transition duration-300 shadow-md">
+                            Enviar
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Dibujo Compartido -->
+                <section class="info-card p-6 rounded-xl shadow-lg border">
+                    <h3 class="text-xl font-bold mb-3 text-pink-600">✏️ Pizarra Táctil Compartida</h3>
+                    <p class="text-sm mb-3">¡Dibuja algo! Se borrará en 6 segundos automáticamente.</p>
+                    <canvas id="drawing-canvas" class="w-full rounded-lg shadow-inner border border-dashed border-pink-300"></canvas>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- SCRIPT PRINCIPAL (USANDO FIREBASE MODULAR) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            onSnapshot, 
+            addDoc, 
+            serverTimestamp, 
+            deleteDoc, 
+            doc 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // --- Configuraciones y Constantes ---
+        const USERS = {
+            LFR: { password: "reina", location: "Valencia, España", timezone: "Europe/Madrid" },
+            SAM: { password: "rey", location: "Colombia", timezone: "America/Bogota" }
+        };
+
+        const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=";
+        const apiKey = ""; 
+        const RETRY_LIMIT = 5;
+        const TOUCH_DURATION_MS = 6000; // 6 segundos
+
+        let currentUser = null;
+        let partnerName = null;
+        const TIME_OPTIONS = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+        let isDrawing = false;
+        let lastPoint = null;
+        let currentStroke = [];
+        let userId = null; 
+        let app, db, auth;
+        
+        // Variables de entorno (usamos valores por defecto seguros)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // --- Elementos del DOM y Canvas ---
+        const loginContainer = document.getElementById('login-container');
+        const mainInterface = document.getElementById('main-interface');
+        const loginForm = document.getElementById('login-form');
+        const statusSelect = document.getElementById('status-select');
+        const moodSelect = document.getElementById('mood-select');
+        const canvas = document.getElementById('drawing-canvas');
+        const ctx = canvas ? canvas.getContext('2d') : null;
+        let activeStrokes = {}; 
 
 
+        // --- 0. Inicialización de Firebase (MODULAR) ---
+        function initFirebase() {
+            try {
+                // El SDK modular inicializa y retorna las instancias directamente
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+            } catch (error) {
+                console.error("Firebase Initialization Error (Modular):", error);
+            }
+        }
+        
+        // --- 1. Lógica de Temas ---
+        function setTheme(themeName) {
+            const body = document.body;
+            body.classList.remove('dark-mode', 'rest-mode');
+            if (themeName === 'dark') {
+                body.classList.add('dark-mode');
+            } else if (themeName === 'rest') {
+                body.classList.add('rest-mode');
+            }
+            localStorage.setItem('theme', themeName);
+            if (ctx) drawAllStrokes();
+        }
+
+        document.getElementById('theme-light-btn').addEventListener('click', () => setTheme('light'));
+        document.getElementById('theme-dark-btn').addEventListener('click', () => setTheme('dark'));
+        document.getElementById('theme-rest-btn').addEventListener('click', () => setTheme('rest'));
 
 
-  <style>
+        // --- 2. Lógica de Inicio de Sesión y Autenticación Firebase ---
 
-    /* Definición de variables de color por tema (Modo Claro/Oscuro/Descanso) */
+        async function initAuth() {
+            if (!auth) {
+                console.error("Firebase Auth not initialized.");
+                userId = crypto.randomUUID();
+                return;
+            }
+            try {
+                if (initialAuthToken) {
+                    // USO MODULAR: signInWithCustomToken(auth_instance, token)
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    // USO MODULAR: signInAnonymously(auth_instance)
+                    await signInAnonymously(auth);
+                }
+                userId = auth.currentUser.uid;
+            } catch (error) {
+                console.error("Error authenticating Firebase:", error);
+                userId = crypto.randomUUID(); 
+            }
+        }
 
-    :root {
+        loginForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value.toUpperCase().trim();
+            const secretKey = document.getElementById('secret-key').value.trim();
 
-      --bg-body: 
+            if (USERS[username] && USERS[username].password === secretKey) {
+                currentUser = username;
+                partnerName = (currentUser === 'LFR' ? 'SAM' : 'LFR');
+                
+                // Configurar Interfaz
+                document.getElementById('welcome-title').textContent = `¡Hola, ${currentUser}! Un gusto tenerte aquí.`;
+                document.getElementById('partner-name-time').textContent = partnerName;
+                document.getElementById('partner-location').textContent = `(${USERS[partnerName].location})`;
+                document.getElementById('partner-name-status').textContent = partnerName;
+                document.getElementById('partner-name-mood').textContent = partnerName;
+
+                loginContainer.classList.add('hidden');
+                mainInterface.classList.remove('hidden');
+
+                await initAuth(); // Autenticar
+                initDashboard();
+                if (canvas && ctx) initCanvas();
+                
+                loginForm.reset();
+                document.getElementById('login-message').textContent = '';
+            } else {
+                document.getElementById('login-message').textContent = 'Nombre de usuario o clave secreta incorrecta.';
+            }
+        });
+
+        document.getElementById('logout-button').addEventListener('click', function() {
+            currentUser = null;
+            partnerName = null;
+            mainInterface.classList.add('hidden');
+            loginContainer.classList.remove('hidden');
+            if (window.timeUpdater) clearInterval(window.timeUpdater);
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        });
+
+
+        // --- 3. Lógica de Dashboard y Estados (LocalStorage) ---
+
+        function initDashboard() {
+            loadAndDisplayStates();
+            if (window.timeUpdater) clearInterval(window.timeUpdater);
+            window.timeUpdater = setInterval(updatePartnerTime, 1000);
+            statusSelect.addEventListener('change', updateMyStatus);
+            moodSelect.addEventListener('change', updateMyMood);
+            updatePartnerTime();
+        }
+
+        function updatePartnerTime() {
+            if (!partnerName) return;
+            const now = new Date();
+            const partnerTZ = USERS[partnerName].timezone;
+            const partnerTimeStr = now.toLocaleTimeString('es-ES', { ...TIME_OPTIONS, timeZone: partnerTZ });
+            document.getElementById('partner-time').textContent = partnerTimeStr;
+        }
+        function updateMyStatus() { localStorage.setItem(`${currentUser}_status`, statusSelect.value); loadAndDisplayStates(); }
+        function updateMyMood() { localStorage.setItem(`${currentUser}_mood`, moodSelect.value); loadAndDisplayStates(); }
+        
+        function loadAndDisplayStates() {
+            const myStoredStatus = localStorage.getItem(`${currentUser}_status`) || 'Despierto';
+            statusSelect.value = myStoredStatus;
+            const myStoredMood = localStorage.getItem(`${currentUser}_mood`) || 'Feliz';
+            moodSelect.value = myStoredMood;
+            const partnerStoredStatus = localStorage.getItem(`${partnerName}_status`) || '--';
+            const partnerStoredMood = localStorage.getItem(`${partnerName}_mood`) || '--';
+
+            document.getElementById('partner-status').textContent = partnerStoredStatus;
+            document.getElementById('partner-status').setAttribute('data-status', partnerStoredStatus);
+            document.getElementById('partner-status').classList.remove('status-awake', 'status-asleep');
+            if (partnerStoredStatus === 'Despierto') {
+                document.getElementById('partner-status').classList.add('status-awake');
+            } else if (partnerStoredStatus === 'Dormido') {
+                document.getElementById('partner-status').classList.add('status-asleep');
+            }
+            document.getElementById('partner-mood').textContent = partnerStoredMood;
+        }
+
+
+        // --- 4. Lógica de Dibujo Compartido (Canvas + Firestore MODULAR) ---
+        
+        function initCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = 300; 
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#FF69B4';
+
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing); 
+            
+            canvas.addEventListener('touchstart', startDrawing);
+            canvas.addEventLis
